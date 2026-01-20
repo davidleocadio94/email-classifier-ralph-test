@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Classifier</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #2d3748;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .tagline {
+            color: #718096;
+            font-size: 1.1rem;
+            font-weight: 400;
+        }
+
+        .form-section {
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            color: #4a5568;
+            font-weight: 600;
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 150px;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea::placeholder {
+            color: #a0aec0;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            margin-top: 15px;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .loading-spinner {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+            padding: 30px;
+            background: #f7fafc;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .results h2 {
+            color: #2d3748;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+
+        .classification-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .classification-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .classification-label {
+            color: #718096;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .classification-value {
+            color: #2d3748;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .badge-category {
+            background: #e9d8fd;
+            color: #6b46c1;
+        }
+
+        .badge-priority-low { background: #c6f6d5; color: #276749; }
+        .badge-priority-medium { background: #fefcbf; color: #975a16; }
+        .badge-priority-high { background: #fed7aa; color: #c05621; }
+        .badge-priority-critical { background: #fed7d7; color: #c53030; }
+
+        .badge-sentiment-positive { background: #c6f6d5; color: #276749; }
+        .badge-sentiment-neutral { background: #e2e8f0; color: #4a5568; }
+        .badge-sentiment-negative { background: #fed7d7; color: #c53030; }
+
+        .badge-action-yes { background: #fed7aa; color: #c05621; }
+        .badge-action-no { background: #c6f6d5; color: #276749; }
+
+        .summary-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .summary-section h3 {
+            color: #4a5568;
+            font-size: 1rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .summary-section p {
+            color: #2d3748;
+            line-height: 1.7;
+        }
+
+        .action-items {
+            margin-top: 15px;
+        }
+
+        .action-items ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .action-items li {
+            background: white;
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            border-left: 3px solid #667eea;
+            color: #2d3748;
+        }
+
+        .optional-info {
+            margin-top: 15px;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .optional-info span {
+            color: #718096;
+            font-size: 0.9rem;
+        }
+
+        .optional-info strong {
+            color: #4a5568;
+        }
+
+        .error {
+            display: none;
+            margin-top: 20px;
+            padding: 16px;
+            background: #fed7d7;
+            border-left: 4px solid #f56565;
+            border-radius: 8px;
+            color: #c53030;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        .error-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 25px;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .tagline {
+                font-size: 1rem;
+            }
+
+            .classification-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Email Classifier</h1>
+            <p class="tagline">AI-powered email classification and analysis</p>
+        </header>
+
+        <form id="classify-form" class="form-section">
+            <label for="email-text">Paste your email content below:</label>
+            <textarea
+                id="email-text"
+                name="email_text"
+                placeholder="Dear team, the quarterly budget meeting is rescheduled to Friday at 3 PM. Please confirm attendance by EOD Thursday."
+                required
+            ></textarea>
+            <button type="submit" id="submit-btn">Classify Email</button>
+        </form>
+
+        <div class="loading" id="loading">
+            <div class="loading-spinner"></div>
+            <p>Analyzing your email...</p>
+        </div>
+
+        <div class="error" id="error">
+            <div class="error-title">Error</div>
+            <p id="error-message"></p>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Classification Results</h2>
+
+            <div class="classification-grid">
+                <div class="classification-item">
+                    <div class="classification-label">Category</div>
+                    <div class="classification-value">
+                        <span class="badge badge-category" id="result-category"></span>
+                    </div>
+                </div>
+
+                <div class="classification-item">
+                    <div class="classification-label">Priority</div>
+                    <div class="classification-value">
+                        <span class="badge" id="result-priority"></span>
+                    </div>
+                </div>
+
+                <div class="classification-item">
+                    <div class="classification-label">Sentiment</div>
+                    <div class="classification-value">
+                        <span class="badge" id="result-sentiment"></span>
+                    </div>
+                </div>
+
+                <div class="classification-item">
+                    <div class="classification-label">Requires Action</div>
+                    <div class="classification-value">
+                        <span class="badge" id="result-action"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="summary-section">
+                <h3>Summary</h3>
+                <p id="result-summary"></p>
+            </div>
+
+            <div class="action-items" id="action-items-section" style="display: none;">
+                <h3>Action Items</h3>
+                <ul id="result-action-items"></ul>
+            </div>
+
+            <div class="optional-info" id="optional-info"></div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('classify-form');
+        const submitBtn = document.getElementById('submit-btn');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const error = document.getElementById('error');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Clear previous results and errors
+            results.classList.remove('active');
+            error.classList.remove('active');
+
+            // Get email text
+            const emailText = document.getElementById('email-text').value.trim();
+
+            if (!emailText) {
+                showError('Please enter email text to classify');
+                return;
+            }
+
+            // Show loading state
+            loading.classList.add('active');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Classifying...';
+
+            try {
+                // Call the API
+                const response = await fetch('/classify', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email_text: emailText })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({ detail: 'Unknown error occurred' }));
+                    throw new Error(errorData.detail || `Server error: ${response.status}`);
+                }
+
+                const classification = await response.json();
+                displayClassification(classification);
+
+            } catch (err) {
+                console.error('Error:', err);
+                showError(err.message || 'Failed to classify email. Please try again.');
+            } finally {
+                // Hide loading state
+                loading.classList.remove('active');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Classify Email';
+            }
+        });
+
+        function displayClassification(classification) {
+            // Category
+            document.getElementById('result-category').textContent = classification.category;
+
+            // Priority with color coding
+            const priorityEl = document.getElementById('result-priority');
+            priorityEl.textContent = classification.priority;
+            priorityEl.className = `badge badge-priority-${classification.priority}`;
+
+            // Sentiment with color coding
+            const sentimentEl = document.getElementById('result-sentiment');
+            sentimentEl.textContent = classification.sentiment;
+            sentimentEl.className = `badge badge-sentiment-${classification.sentiment}`;
+
+            // Requires action
+            const actionEl = document.getElementById('result-action');
+            actionEl.textContent = classification.requires_action ? 'Yes' : 'No';
+            actionEl.className = `badge badge-action-${classification.requires_action ? 'yes' : 'no'}`;
+
+            // Summary
+            document.getElementById('result-summary').textContent = classification.summary;
+
+            // Action items
+            const actionItemsSection = document.getElementById('action-items-section');
+            const actionItemsList = document.getElementById('result-action-items');
+            actionItemsList.innerHTML = '';
+
+            if (classification.action_items && classification.action_items.length > 0) {
+                actionItemsSection.style.display = 'block';
+                classification.action_items.forEach(item => {
+                    const li = document.createElement('li');
+                    li.textContent = item;
+                    actionItemsList.appendChild(li);
+                });
+            } else {
+                actionItemsSection.style.display = 'none';
+            }
+
+            // Optional info (deadline, sender_type)
+            const optionalInfo = document.getElementById('optional-info');
+            optionalInfo.innerHTML = '';
+
+            if (classification.deadline) {
+                const span = document.createElement('span');
+                span.innerHTML = `<strong>Deadline:</strong> ${classification.deadline}`;
+                optionalInfo.appendChild(span);
+            }
+
+            if (classification.sender_type) {
+                const span = document.createElement('span');
+                span.innerHTML = `<strong>Sender Type:</strong> ${classification.sender_type}`;
+                optionalInfo.appendChild(span);
+            }
+
+            // Show results
+            results.classList.add('active');
+        }
+
+        function showError(message) {
+            document.getElementById('error-message').textContent = message;
+            error.classList.add('active');
+        }
+    </script>
+</body>
+</html>

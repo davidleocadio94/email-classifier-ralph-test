@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: email-classifier-ralph-test
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn src.api:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false  # User must set this manually in Render dashboard
+    healthCheckPath: /health
